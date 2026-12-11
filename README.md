@@ -1,6 +1,6 @@
 # Group 36 Sherlock Holmes Information Retrieval Assignment
 
-This repository contains the corpus and will hold the Streamlit application, experiments, and report for the assignment.
+This repository contains the Sherlock Holmes corpus and an interactive Streamlit app for document ingestion, preprocessing, inverted indexing, and search. Comparative evaluation, phrase retrieval, tree benchmarks, tolerant retrieval, and the final report are planned next steps.
 
 ## Development setup
 
@@ -15,7 +15,7 @@ Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\ac
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m nltk.downloader stopwords wordnet omw-1.4
+python -m nltk.downloader wordnet omw-1.4
 ```
 
 Install test dependencies as well when working on tests:
@@ -24,7 +24,13 @@ Install test dependencies as well when working on tests:
 python -m pip install -r requirements-dev.txt
 ```
 
-Once `app.py` is implemented, start the application from the repository root with:
+Run the workflow tests with:
+
+```bash
+python -m pytest
+```
+
+Start the application from the repository root with:
 
 ```bash
 streamlit run app.py

@@ -2,11 +2,11 @@
 
 ## Rubric compliance confirmation
 
-**The plan includes all rubric requirements apart from the Excel/XLSX format.** The 56-document TXT/DOCX/PDF corpus meets the 50-document and multiple-format requirements, but may miss the Excel-specific format mark if the instructor treats it as mandatory. Task 1 is included in scope, but it will only be satisfied after the app is run in the BITS Lab and genuine portal screenshots are captured; this remains dependent on access. This is a confirmation of planned coverage, not a claim that implementation or evidence is complete.
+**The plan includes all rubric requirements apart from the Excel/XLSX format.** The 55-document TXT/DOCX/PDF corpus exceeds the 50-document minimum and meets the multiple-format requirement, but may miss the Excel-specific format mark if the instructor treats it as mandatory. Task 1 is included in scope, but it will only be satisfied after the app is run in the BITS Lab and genuine portal screenshots are captured; this remains dependent on access. This is a confirmation of planned coverage, not a claim that implementation or evidence is complete.
 
 | Rubric area | Planned coverage | Status / caveat |
 |---|---|---|
-| Task 0: 50+ identifiable documents in multiple formats | 56 unique stories; TXT, DOCX, PDF; manifest with ID, title, collection, source, and format | Covered for count and multiple formats; Excel-specific wording remains a known gap |
+| Task 0: 50+ identifiable documents in multiple formats | 55 unique stories; TXT, DOCX, PDF; manifest with ID, title, collection, source, and format | Meets the count and multiple-format requirements; Excel-specific wording remains a known gap |
 | Task 1: BITS Lab execution and evidence | Run the finished app in the portal and capture genuine screenshots | Planned, but depends on BITS Lab access; cannot be claimed until done |
 | Task 2: Streamlit end-to-end workflow | Upload, inspect, query, choose methods, view intermediate/final results | Covered for the selected formats |
 | Task 3: Text preprocessing | Tokenization, lowercasing, stop words, hyphen handling, stemming/lemmatization, inverted index | Covered |
@@ -24,9 +24,9 @@
    - Keep the app, dataset, report, and evidence instructions organized in this repository. Add a suitable `.gitignore` and dependency file.
 
 2. **Prepare the dataset and provenance**
-   - Source the 56 stories from the five Project Gutenberg collections; retain source and attribution metadata.
-   - Create 56 unique, non-duplicated story documents distributed across TXT, DOCX, and PDF. No story is copied into another format as a second document.
-   - Provide a manifest with stable document ID, title, collection, source URL, and format. Verify count, uniqueness, extraction, and format coverage.
+   - Use the 55 selected stories from the five Project Gutenberg collections; retain source and attribution metadata.
+   - Keep 55 unique, non-duplicated story documents distributed across TXT, DOCX, and PDF. This exceeds the rubric's 50-document minimum; no story is copied into another format as a second document.
+   - Provide a manifest with stable document ID, title, collection, source URL, and format. Verify count, uniqueness, successful text extraction, and format coverage.
 
 3. **Build the Streamlit workflow**
    - Add upload/ingestion for TXT, DOCX, and PDF; document list and extracted-text view; query input; and controls for preprocessing/retrieval methods.
@@ -73,7 +73,7 @@
 - The no-XLSX decision is explicit; confirm with the instructor if the Excel-format wording is mandatory rather than illustrative.
 - Keep generated files traceable to their source and avoid duplicate story content across the corpus.
 - Base retrieval and performance conclusions on measured outputs, not assumptions about which algorithm should win.
-- The repository currently contains only starter files and partial source-text downloads; these are not yet the finished 56-document dataset or assignment implementation.
+- The repository contains 55 documents and a matching manifest. Text extraction validation and the Streamlit assignment implementation are still outstanding.
 
 ## Continue in VS Code
 

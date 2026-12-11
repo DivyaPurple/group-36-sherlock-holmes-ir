@@ -107,6 +107,8 @@ streamlit run main/app.py
 
 # 🌐 Streamlit Application
 
+**Deployed app:** [https://group-36-ir.streamlit.app/](https://group-36-ir.streamlit.app/)
+
 The application is started locally from the repository root:
 
 ```bash

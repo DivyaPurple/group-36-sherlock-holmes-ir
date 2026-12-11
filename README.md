@@ -2,6 +2,34 @@
 
 This repository contains the corpus and will hold the Streamlit application, experiments, and report for the assignment.
 
+## Development setup
+
+The project targets Python 3.10 or newer. From the repository root, create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\activate` on Windows, then install the application dependencies:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m nltk.downloader stopwords wordnet omw-1.4
+```
+
+Install test dependencies as well when working on tests:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+Once `app.py` is implemented, start the application from the repository root with:
+
+```bash
+streamlit run app.py
+```
+
 ## Dataset
 
 The dataset is organized by collection under `data/collections/`, with the manifest kept at the top level of `data/` for easy access:

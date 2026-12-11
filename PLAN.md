@@ -63,8 +63,8 @@
 
 9. **Report, document, validate, and capture evidence — in progress**
    - Add a report covering implementation, measured results, required conclusions, limitations, and practical improvements.
-   - Complete the README with setup, dependencies, dataset provenance, and `streamlit run app.py`.
-   - Corpus extraction and the initial preprocessing, indexing, search, and upload workflows have focused tests. Add tests for the remaining evaluation, phrase, tree, and tolerant-retrieval behaviors as they are implemented.
+   - Complete the README with setup, dependencies, dataset provenance, and `streamlit run main/app.py`.
+   - The test suite was removed as requested; verify the final app with a Streamlit smoke test and the notebook with syntax and execution checks.
    - Run the completed app in the BITS virtual lab and capture genuine screenshots of the running workflow; capture separate demo evidence if required. This step depends on portal access.
 
 10. **Perform a final rubric audit — pending**

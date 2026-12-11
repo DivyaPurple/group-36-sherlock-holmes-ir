@@ -1,56 +1,133 @@
-# Group 36 Sherlock Holmes Information Retrieval Assignment
+<div align="center">
 
-This repository contains the Sherlock Holmes corpus and an interactive Streamlit app for document ingestion, preprocessing, inverted indexing, and search. Comparative evaluation, phrase retrieval, tree benchmarks, tolerant retrieval, and the final report are planned next steps.
+# 🔎 Sherlock Holmes Information Retrieval Lab
 
-## Development setup
+</div>
 
-The project targets Python 3.10 or newer. From the repository root, create and activate a virtual environment:
+# 🎯 Problem Statement
+
+This project builds an end-to-end Information Retrieval (IR) system over a
+collection of Sherlock Holmes stories. The Streamlit application lets users
+load or upload documents, search the collection with normal or wildcard terms,
+inspect preprocessing and the inverted index, compare biword and positional
+phrase retrieval, review BST and B-tree benchmarks, and try spelling
+correction with k-grams and edit distance.
+Wildcard matches use indexed terms, so the hyphen-handling setting determines
+whether compounds such as `bald-headed` are indexed as one term.
+A companion Jupyter notebook documents comparative experiments for assignment
+Tasks B onward.
+
+The notebook complements the interactive app; it does not replace the required
+Streamlit workflow or any virtual-lab screenshots and demo evidence.
+
+---
+
+# 📂 Dataset Description
+
+| **Attribute** | **Details** |
+|:--------------|:------------|
+| **Dataset** | Sherlock Holmes stories |
+| **Source** | Project Gutenberg; source links are recorded in `data/manifest.csv` |
+| **Dataset Type** | A document collection for information retrieval |
+| **Documents** | 55 unique stories |
+| **Formats** | TXT, DOCX, PDF |
+| **Collections** | Five Sherlock Holmes collections |
+| **Manifest** | `data/manifest.csv` |
+
+## 📑 Document and Metadata Fields
+
+Each manifest row identifies a document and its source. Its columns are:
+
+| **Field** | **Description** |
+|:----------|:----------------|
+| `document_id` | Unique corpus identifier |
+| `title` | Story title |
+| `collection` | Sherlock Holmes collection |
+| `source_url` | Project Gutenberg source |
+| `format` | File format (`TXT`, `DOCX`, or `PDF`) |
+| `filename` | Path relative to `data/` |
+
+The corpus exceeds the assignment's 50-document minimum and includes multiple
+document formats. It does not currently include an Excel workbook; add one if
+the assignment's Excel-format wording is mandatory.
+
+# ⚙️ Setup and Run
+
+### Install Dependencies
+
+The project requires Python 3.10 or newer. From the repository root, create
+and activate a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\activate` on Windows, then install the application dependencies:
+Activate it with `source .venv/bin/activate` on macOS/Linux or
+`.venv\Scripts\activate` on Windows. Install the application and notebook
+dependencies, then download the NLTK data required for lemmatization:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m nltk.downloader wordnet omw-1.4
 ```
 
-Install test dependencies as well when working on tests:
+### Run the Application
+
+From the repository root, start the Streamlit application with:
 
 ```bash
-python -m pip install -r requirements-dev.txt
+streamlit run main/app.py
 ```
 
-Run the workflow tests with:
+---
+
+# 🔗 GitHub Repository
+
+**👉 [View the GitHub Repository](https://github.com/DivyaPurple/group-36-sherlock-holmes-ir)**
+
+---
+
+# 🧰 IR Methods Used
+
+| ✔ | Method |
+|:--:|:-------|
+| ✅ | Tokenization, lowercasing, stop-word removal, and hyphen handling |
+| ✅ | Porter stemming and WordNet lemmatization |
+| ✅ | Inverted index with OR/AND retrieval |
+| ✅ | Biword and positional phrase indexes |
+| ✅ | Binary Search Tree and B-tree term dictionaries |
+| ✅ | Wildcard queries with k-gram candidate filtering |
+| ✅ | K-gram spelling and edit-distance correction |
+| ✅ | Soundex phonetic suggestions |
+| ✅ | Streamlit document upload and corpus search |
+
+---
+
+# 🌐 Streamlit Application
+
+The application is started locally from the repository root:
 
 ```bash
-python -m pytest
+streamlit run main/app.py
 ```
 
-Start the application from the repository root with:
+By default, Streamlit serves the application at **http://localhost:8501**.
 
-```bash
-streamlit run app.py
-```
+---
 
-## Dataset
-
-The dataset is organized by collection under `data/collections/`, with the manifest kept at the top level of `data/` for easy access:
+# 🗂️ Project Structure
 
 ```text
-data/
-├── manifest.csv
-└── collections/
-    ├── his_last_bow/
-    ├── the_adventures_of_sherlock_holmes/
-    ├── the_case_book_of_sherlock_holmes/
-    ├── the_memoirs_of_sherlock_holmes/
-    └── the_return_of_sherlock_holmes/
+.
+├── main/
+│   ├── app.py
+│   └── IrAssignment1.ipynb
+├── data/
+│   ├── manifest.csv
+│   └── collections/
+├── requirements.txt
+├── requirements-dev.txt
+└── README.md
 ```
-
-`data/manifest.csv` records each document's ID, title, collection, Project Gutenberg source, format, and filename. The current manifest has 55 documents in TXT, DOCX, and PDF formats. Its `filename` paths are relative to `data/` (for example, `collections/his_last_bow/SH038_the_adventure_of_wisteria_lodge.pdf`).
-
-When adding or moving documents, update the manifest. Keep document IDs and filenames unique, and ensure each `format` matches the file extension.

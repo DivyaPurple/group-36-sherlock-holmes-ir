@@ -1,56 +1,56 @@
 document_id,title,collection,source_url,format,filename
-SH001,A Scandal In Bohemia,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH001_a_scandal_in_bohemia.txt
-SH002,The Red-Headed League,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH002_the_red_headed_league.txt
-SH003,A Case of Identity,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH003_a_case_of_identity.txt
-SH004,The Boscombe Valley Mystery,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH004_the_boscombe_valley_mystery.txt
-SH005,The Five Orange Pips,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH005_the_five_orange_pips.txt
-SH006,The Man with the Twisted Lip,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH006_the_man_with_the_twisted_lip.txt
-SH007,The Adventure of the Blue Carbuncle,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH007_the_adventure_of_the_blue_carbuncle.txt
-SH008,The Adventure of the Speckled Band,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH008_the_adventure_of_the_speckled_band.txt
-SH009,The Adventure of the Engineer's Thumb,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH009_the_adventure_of_the_engineers_thumb.txt
-SH010,The Adventure of the Noble Bachelor,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH010_the_adventure_of_the_noble_bachelor.txt
-SH011,The Adventure of the Beryl Coronet,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH011_the_adventure_of_the_beryl_coronet.txt
-SH012,The Adventure of the Copper Beeches,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,SH012_the_adventure_of_the_copper_beeches.txt
-SH013,Silver Blaze,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH013_silver_blaze.txt
-SH014,The Adventure of the Cardboard Box,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH014_the_adventure_of_the_cardboard_box.txt
-SH015,The Yellow Face,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH015_the_yellow_face.txt
-SH016,The Stockbroker's Clerk,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH016_the_stockbrokers_clerk.txt
-SH017,The Gloria Scott,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH017_the_gloria_scott.txt
-SH018,The Musgrave Ritual,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH018_the_musgrave_ritual.txt
-SH019,The Reigate Squires,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,SH019_the_reigate_squires.txt
-SH020,The Crooked Man,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,SH020_the_crooked_man.docx
-SH021,The Resident Patient,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,SH021_the_resident_patient.docx
-SH022,The Greek Interpreter,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,SH022_the_greek_interpreter.docx
-SH023,The Naval Treaty,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,SH023_the_naval_treaty.docx
-SH024,The Final Problem,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,SH024_the_final_problem.docx
-SH025,The Adventure of the Empty House,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH025_the_adventure_of_the_empty_house.docx
-SH026,The Adventure of the Norwood Builder,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH026_the_adventure_of_the_norwood_builder.docx
-SH027,The Adventure of the Dancing Men,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH027_the_adventure_of_the_dancing_men.docx
-SH028,The Adventure of the Solitary Cyclist,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH028_the_adventure_of_the_solitary_cyclist.docx
-SH029,The Adventure of the Priory School,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH029_the_adventure_of_the_priory_school.docx
-SH030,The Adventure of Black Peter,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH030_the_adventure_of_black_peter.docx
-SH031,The Adventure of Charles Augustus Milverton,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH031_the_adventure_of_charles_augustus_milverton.docx
-SH032,The Adventure of the Six Napoleons,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH032_the_adventure_of_the_six_napoleons.docx
-SH033,The Adventure of the Three Students,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH033_the_adventure_of_the_three_students.docx
-SH034,The Adventure of the Golden Pince Nez,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH034_the_adventure_of_the_golden_pince_nez.docx
-SH035,The Adventure of the Missing Three Quarter,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH035_the_adventure_of_the_missing_three_quarter.docx
-SH036,The Adventure of the Abbey Grange,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH036_the_adventure_of_the_abbey_grange.docx
-SH037,The Adventure of the Second Stain,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,SH037_the_adventure_of_the_second_stain.docx
-SH038,The Adventure of Wisteria Lodge,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH038_the_adventure_of_wisteria_lodge.pdf
-SH039,The Adventure of the Bruce Partington Plans,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH039_the_adventure_of_the_bruce_partington_plans.pdf
-SH040,The Adventure of the Devil's Foot,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH040_the_adventure_of_the_devils_foot.pdf
-SH041,The Adventure of the Red Circle,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH041_the_adventure_of_the_red_circle.pdf
-SH042,The Disappearance of Lady Frances Carfax,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH042_the_disappearance_of_lady_frances_carfax.pdf
-SH043,The Adventure of the Dying Detective,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,SH043_the_adventure_of_the_dying_detective.pdf
-SH044,The Adventure of the Illustrious Client,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH044_the_adventure_of_the_illustrious_client.pdf
-SH045,The Adventure of the Blanched Soldier,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH045_the_adventure_of_the_blanched_soldier.pdf
-SH046,The Adventure of the Mazarin Stone,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH046_the_adventure_of_the_mazarin_stone.pdf
-SH047,The Adventure of the Three Gables,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH047_the_adventure_of_the_three_gables.pdf
-SH048,The Adventure of the Sussex Vampire,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH048_the_adventure_of_the_sussex_vampire.pdf
-SH049,The Adventure of the Three Garridebs,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH049_the_adventure_of_the_three_garridebs.pdf
-SH050,The Problem of Thor Bridge,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH050_the_problem_of_thor_bridge.pdf
-SH051,The Adventure of the Creeping Man,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH051_the_adventure_of_the_creeping_man.pdf
-SH052,The Adventure of the Lion's Mane,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH052_the_adventure_of_the_lions_mane.pdf
-SH053,The Adventure of the Veiled Lodger,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH053_the_adventure_of_the_veiled_lodger.pdf
-SH054,The Adventure of Shoscombe Old Place,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH054_the_adventure_of_shoscombe_old_place.pdf
-SH055,The Adventure of the Retired Colourman,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,SH055_the_adventure_of_the_retired_colourman.pdf
+SH001,A Scandal In Bohemia,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH001_a_scandal_in_bohemia.txt
+SH002,The Red-Headed League,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH002_the_red_headed_league.txt
+SH003,A Case of Identity,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH003_a_case_of_identity.txt
+SH004,The Boscombe Valley Mystery,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH004_the_boscombe_valley_mystery.txt
+SH005,The Five Orange Pips,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH005_the_five_orange_pips.txt
+SH006,The Man with the Twisted Lip,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH006_the_man_with_the_twisted_lip.txt
+SH007,The Adventure of the Blue Carbuncle,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH007_the_adventure_of_the_blue_carbuncle.txt
+SH008,The Adventure of the Speckled Band,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH008_the_adventure_of_the_speckled_band.txt
+SH009,The Adventure of the Engineer's Thumb,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH009_the_adventure_of_the_engineers_thumb.txt
+SH010,The Adventure of the Noble Bachelor,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH010_the_adventure_of_the_noble_bachelor.txt
+SH011,The Adventure of the Beryl Coronet,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH011_the_adventure_of_the_beryl_coronet.txt
+SH012,The Adventure of the Copper Beeches,The Adventures of Sherlock Holmes,https://www.gutenberg.org/ebooks/1661,TXT,collections/the_adventures_of_sherlock_holmes/SH012_the_adventure_of_the_copper_beeches.txt
+SH013,Silver Blaze,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH013_silver_blaze.txt
+SH014,The Adventure of the Cardboard Box,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH014_the_adventure_of_the_cardboard_box.txt
+SH015,The Yellow Face,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH015_the_yellow_face.txt
+SH016,The Stockbroker's Clerk,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH016_the_stockbrokers_clerk.txt
+SH017,The Gloria Scott,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH017_the_gloria_scott.txt
+SH018,The Musgrave Ritual,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH018_the_musgrave_ritual.txt
+SH019,The Reigate Squires,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,TXT,collections/the_memoirs_of_sherlock_holmes/SH019_the_reigate_squires.txt
+SH020,The Crooked Man,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,collections/the_memoirs_of_sherlock_holmes/SH020_the_crooked_man.docx
+SH021,The Resident Patient,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,collections/the_memoirs_of_sherlock_holmes/SH021_the_resident_patient.docx
+SH022,The Greek Interpreter,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,collections/the_memoirs_of_sherlock_holmes/SH022_the_greek_interpreter.docx
+SH023,The Naval Treaty,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,collections/the_memoirs_of_sherlock_holmes/SH023_the_naval_treaty.docx
+SH024,The Final Problem,The Memoirs of Sherlock Holmes,https://www.gutenberg.org/ebooks/834,DOCX,collections/the_memoirs_of_sherlock_holmes/SH024_the_final_problem.docx
+SH025,The Adventure of the Empty House,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH025_the_adventure_of_the_empty_house.docx
+SH026,The Adventure of the Norwood Builder,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH026_the_adventure_of_the_norwood_builder.docx
+SH027,The Adventure of the Dancing Men,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH027_the_adventure_of_the_dancing_men.docx
+SH028,The Adventure of the Solitary Cyclist,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH028_the_adventure_of_the_solitary_cyclist.docx
+SH029,The Adventure of the Priory School,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH029_the_adventure_of_the_priory_school.docx
+SH030,The Adventure of Black Peter,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH030_the_adventure_of_black_peter.docx
+SH031,The Adventure of Charles Augustus Milverton,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH031_the_adventure_of_charles_augustus_milverton.docx
+SH032,The Adventure of the Six Napoleons,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH032_the_adventure_of_the_six_napoleons.docx
+SH033,The Adventure of the Three Students,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH033_the_adventure_of_the_three_students.docx
+SH034,The Adventure of the Golden Pince Nez,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH034_the_adventure_of_the_golden_pince_nez.docx
+SH035,The Adventure of the Missing Three Quarter,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH035_the_adventure_of_the_missing_three_quarter.docx
+SH036,The Adventure of the Abbey Grange,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH036_the_adventure_of_the_abbey_grange.docx
+SH037,The Adventure of the Second Stain,The Return of Sherlock Holmes,https://www.gutenberg.org/ebooks/108,DOCX,collections/the_return_of_sherlock_holmes/SH037_the_adventure_of_the_second_stain.docx
+SH038,The Adventure of Wisteria Lodge,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH038_the_adventure_of_wisteria_lodge.pdf
+SH039,The Adventure of the Bruce Partington Plans,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH039_the_adventure_of_the_bruce_partington_plans.pdf
+SH040,The Adventure of the Devil's Foot,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH040_the_adventure_of_the_devils_foot.pdf
+SH041,The Adventure of the Red Circle,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH041_the_adventure_of_the_red_circle.pdf
+SH042,The Disappearance of Lady Frances Carfax,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH042_the_disappearance_of_lady_frances_carfax.pdf
+SH043,The Adventure of the Dying Detective,His Last Bow,https://www.gutenberg.org/ebooks/2350,PDF,collections/his_last_bow/SH043_the_adventure_of_the_dying_detective.pdf
+SH044,The Adventure of the Illustrious Client,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH044_the_adventure_of_the_illustrious_client.pdf
+SH045,The Adventure of the Blanched Soldier,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH045_the_adventure_of_the_blanched_soldier.pdf
+SH046,The Adventure of the Mazarin Stone,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH046_the_adventure_of_the_mazarin_stone.pdf
+SH047,The Adventure of the Three Gables,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH047_the_adventure_of_the_three_gables.pdf
+SH048,The Adventure of the Sussex Vampire,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH048_the_adventure_of_the_sussex_vampire.pdf
+SH049,The Adventure of the Three Garridebs,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH049_the_adventure_of_the_three_garridebs.pdf
+SH050,The Problem of Thor Bridge,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH050_the_problem_of_thor_bridge.pdf
+SH051,The Adventure of the Creeping Man,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH051_the_adventure_of_the_creeping_man.pdf
+SH052,The Adventure of the Lion's Mane,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH052_the_adventure_of_the_lions_mane.pdf
+SH053,The Adventure of the Veiled Lodger,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH053_the_adventure_of_the_veiled_lodger.pdf
+SH054,The Adventure of Shoscombe Old Place,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH054_the_adventure_of_shoscombe_old_place.pdf
+SH055,The Adventure of the Retired Colourman,The Case-Book of Sherlock Holmes,https://www.gutenberg.org/ebooks/69700,PDF,collections/the_case_book_of_sherlock_holmes/SH055_the_adventure_of_the_retired_colourman.pdf

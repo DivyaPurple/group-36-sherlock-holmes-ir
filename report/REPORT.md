@@ -79,10 +79,10 @@ the observed minimum and maximum in microseconds per query.
 
 | Structure | Set | Lookup median (range) | Present retrieval median (range) |
 |---|---|---:|---:|
-| BST | Present | 0.559 (0.547–0.636) | 0.766 (0.747–0.792) |
-| B-tree, order 8 | Present | 0.983 (0.938–1.026) | 1.203 (1.187–1.234) |
-| BST | Absent | 0.347 (0.344–0.404) | N/A |
-| B-tree, order 8 | Absent | 0.728 (0.710–0.756) | N/A |
+| BST | Present | 0.570 (0.544–0.587) | 0.749 (0.728–0.800) |
+| B-tree, order 8 | Present | 0.966 (0.949–1.067) | 1.232 (1.169–1.303) |
+| BST | Absent | 0.342 (0.337–0.378) | N/A |
+| B-tree, order 8 | Absent | 0.722 (0.701–0.828) | N/A |
 
 The BST was faster in these measured runs, and the present-query lookup and
 retrieval ranges did not overlap. The result remains machine- and

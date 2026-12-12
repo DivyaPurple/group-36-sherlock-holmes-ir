@@ -145,6 +145,11 @@ python -m nltk.downloader wordnet omw-1.4 averaged_perceptron_tagger_eng
 streamlit run main/app.py
 ```
 
+The app also attempts to download missing NLTK data when POS-aware
+lemmatization is evaluated. This automatic setup requires outbound access to
+the NLTK data server; the command above is the manual setup option for
+restricted environments.
+
 Run `main/IrAssignment1.ipynb` from a clean kernel to regenerate the saved
 experiment outputs. Its inputs and manually assigned judgments are versioned
 in `data/experiment_config.json`.

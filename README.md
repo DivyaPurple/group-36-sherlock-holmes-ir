@@ -87,6 +87,9 @@ POS-aware WordNet lemmatization requires the WordNet corpus and NLTK's English
 perceptron tagger (`averaged_perceptron_tagger_eng`). The command also downloads
 OMW data for broader WordNet lookups. The fixed retrieval judgments and typo
 cases shared by the app and notebook are in `data/experiment_config.json`.
+The app also attempts to download missing NLTK data when lemmatization is first
+evaluated; the deployed environment needs outbound access to the NLTK data
+server. Use the downloader command above if automatic download is unavailable.
 
 ### Run the Application
 

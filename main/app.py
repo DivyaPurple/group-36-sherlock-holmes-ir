@@ -1,48 +1,1423 @@
 from __future__ import annotations
 
+import csv
 import json
-import sys
-import types
+import math
+import random
+import re
+import statistics
+import zipfile
+from collections import Counter
+from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
-from typing import Any
+from time import perf_counter_ns
+from typing import Any, Callable, Literal, Mapping, Protocol
 
 import streamlit as st
+import nltk
+from docx import Document as WordDocument
+from docx.opc.exceptions import PackageNotFoundError
+from nltk import pos_tag
+from nltk.corpus import wordnet
+from nltk.stem import PorterStemmer, WordNetLemmatizer
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
-NOTEBOOK_PATH = Path(__file__).with_name("IrAssignment1.ipynb")
-BACKEND_CELL_TAG = "streamlit-runtime"
+HyphenMode = Literal["Split hyphenated words", "Keep hyphenated words together"]
+Normalization = Literal["None", "Porter stemming", "WordNet lemmatization"]
+QueryMode = Literal["OR (any query term)", "AND (all query terms)"]
+
+MANIFEST_FIELDS = {
+    "document_id",
+    "title",
+    "collection",
+    "source_url",
+    "format",
+    "filename",
+}
+
+STOP_WORDS = frozenset(
+    """
+    a about above after again against all am an and any are as at be because been
+    before being below between both but by can did do does doing down during each
+    few for from further had has have having he her here hers herself him himself
+    his how i if in into is it its itself just me more most my myself no nor not
+    of off on once only or other our ours ourselves out over own same she should
+    so some such than that the their theirs them themselves then there these they
+    this those through to too under until up very was we were what when where which
+    while who whom why will with you your yours yourself yourselves
+    """.split()
+)
+
+TOKEN_PATTERNS = {
+    "split": re.compile(
+        r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[A-Za-z0-9]+)(?:['’][A-Za-z0-9]+)*"
+    ),
+    "keep": re.compile(
+        r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[A-Za-z0-9]+)"
+        r"(?:(?:[-‐‑]|['’])[A-Za-z0-9]+)*"
+    ),
+}
+QUERY_TOKEN_PATTERNS = {
+    "split": re.compile(r"[A-Za-z0-9*?]+(?:['’][A-Za-z0-9*?]+)*"),
+    "keep": re.compile(r"[A-Za-z0-9*?]+(?:(?:[-‐‑]|['’])[A-Za-z0-9*?]+)*"),
+}
+PORTER_STEMMER = PorterStemmer()
+WORDNET_LEMMATIZER = WordNetLemmatizer()
+PENN_TO_WORDNET_POS = {
+    "J": "a",
+    "N": "n",
+    "R": "r",
+    "V": "v",
+}
 
 
-def _load_notebook_backend() -> Any:
-    try:
-        notebook = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise RuntimeError(f"Unable to load notebook backend {NOTEBOOK_PATH}: {error}") from error
-    runtime_cells = [
-        cell
-        for cell in notebook.get("cells", [])
-        if cell.get("cell_type") == "code"
-        and BACKEND_CELL_TAG in cell.get("metadata", {}).get("tags", [])
+class DocumentLoadError(ValueError):
+    pass
+
+
+class MissingLanguageDataError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Document:
+    document_id: str
+    title: str
+    collection: str
+    source_url: str
+    format: str
+    filename: str
+    text: str
+
+
+@dataclass(frozen=True)
+class PreprocessingStages:
+    tokens: list[str]
+    lowercased: list[str]
+    stop_words_removed: list[str]
+    normalized: list[str]
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    document_id: str
+    title: str
+    collection: str
+    score: int
+    matched_terms: tuple[str, ...]
+
+
+BiwordIndex = dict[tuple[str, str], tuple[str, ...]]
+PositionalIndex = dict[str, dict[str, tuple[int, ...]]]
+
+
+def remove_source_metadata(text: str) -> str:
+    metadata_line = re.compile(r"^(?:Document ID|Collection|Source):\s*", re.I)
+    separator_line = re.compile(r"^[-=]{6,}$")
+    lines = text.splitlines()
+    cleaned = [
+        line
+        for line_number, line in enumerate(lines)
+        if not (
+            line_number < 10
+            and (
+                metadata_line.match(line.strip())
+                or separator_line.fullmatch(line.strip())
+            )
+        )
     ]
-    if len(runtime_cells) != 1:
-        raise RuntimeError(
-            f"Expected one notebook cell tagged {BACKEND_CELL_TAG!r}; "
-            f"found {len(runtime_cells)}."
+    return "\n".join(cleaned).strip()
+
+
+def extract_text(filename: str, payload: bytes) -> str:
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".txt":
+        try:
+            text = payload.decode("utf-8-sig")
+        except UnicodeDecodeError as error:
+            raise DocumentLoadError(
+                f"{filename}: text files must use UTF-8 encoding."
+            ) from error
+    elif suffix == ".docx":
+        try:
+            word_document = WordDocument(BytesIO(payload))
+        except (PackageNotFoundError, zipfile.BadZipFile) as error:
+            raise DocumentLoadError(
+                f"{filename}: invalid or unreadable DOCX file."
+            ) from error
+        parts = [paragraph.text for paragraph in word_document.paragraphs]
+        parts.extend(
+            cell.text
+            for table in word_document.tables
+            for row in table.rows
+            for cell in row.cells
+        )
+        text = "\n".join(part for part in parts if part.strip())
+    elif suffix == ".pdf":
+        try:
+            reader = PdfReader(BytesIO(payload))
+        except PdfReadError as error:
+            raise DocumentLoadError(
+                f"{filename}: invalid or unreadable PDF file."
+            ) from error
+        if reader.is_encrypted:
+            raise DocumentLoadError(f"{filename}: encrypted PDFs are not supported.")
+        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    else:
+        raise DocumentLoadError(
+            f"{filename}: unsupported format. Upload TXT, DOCX, or PDF files."
+        )
+    if not text.strip():
+        raise DocumentLoadError(f"{filename}: no extractable text was found.")
+    return remove_source_metadata(text)
+
+
+def load_manifest_documents(manifest_path: Path) -> list[Document]:
+    manifest_path = Path(manifest_path).resolve()
+    data_root = manifest_path.parent.resolve()
+    try:
+        with manifest_path.open(newline="", encoding="utf-8-sig") as stream:
+            reader = csv.DictReader(stream)
+            if reader.fieldnames is None or not MANIFEST_FIELDS.issubset(reader.fieldnames):
+                raise DocumentLoadError(
+                    f"{manifest_path}: manifest must include "
+                    f"{', '.join(sorted(MANIFEST_FIELDS))}."
+                )
+            rows = list(reader)
+    except OSError as error:
+        raise DocumentLoadError(
+            f"Unable to read manifest {manifest_path}: {error}"
+        ) from error
+    except csv.Error as error:
+        raise DocumentLoadError(
+            f"Invalid CSV manifest {manifest_path}: {error}"
+        ) from error
+    if not rows:
+        raise DocumentLoadError(f"{manifest_path}: manifest contains no documents.")
+
+    documents = []
+    seen_ids = set()
+    seen_paths = set()
+    for row_number, row in enumerate(rows, start=2):
+        missing_values = [
+            field_name
+            for field_name in MANIFEST_FIELDS
+            if not (row.get(field_name) or "").strip()
+        ]
+        if missing_values:
+            raise DocumentLoadError(
+                f"{manifest_path}: row {row_number} has empty fields: "
+                f"{', '.join(sorted(missing_values))}."
+            )
+        document_id = row["document_id"].strip()
+        relative_filename = row["filename"].strip()
+        if document_id in seen_ids:
+            raise DocumentLoadError(
+                f"{manifest_path}: duplicate document ID {document_id!r}."
+            )
+        if relative_filename in seen_paths:
+            raise DocumentLoadError(
+                f"{manifest_path}: duplicate filename {relative_filename!r}."
+            )
+        seen_ids.add(document_id)
+        seen_paths.add(relative_filename)
+        file_path = (data_root / relative_filename).resolve()
+        try:
+            file_path.relative_to(data_root)
+        except ValueError as error:
+            raise DocumentLoadError(
+                f"{manifest_path}: filename escapes the dataset directory: "
+                f"{relative_filename!r}."
+            ) from error
+        if not file_path.is_file():
+            raise DocumentLoadError(
+                f"{manifest_path}: document file does not exist: {relative_filename!r}."
+            )
+        file_format = row["format"].strip().upper()
+        if file_path.suffix[1:].upper() != file_format:
+            raise DocumentLoadError(
+                f"{manifest_path}: format {file_format!r} does not match "
+                f"{relative_filename!r}."
+            )
+        try:
+            text = extract_text(file_path.name, file_path.read_bytes())
+        except (OSError, DocumentLoadError) as error:
+            raise DocumentLoadError(
+                f"{manifest_path}: could not load {document_id} "
+                f"({relative_filename}): {error}"
+            ) from error
+        documents.append(
+            Document(
+                document_id=document_id,
+                title=row["title"].strip(),
+                collection=row["collection"].strip(),
+                source_url=row["source_url"].strip(),
+                format=file_format,
+                filename=relative_filename,
+                text=text,
+            )
+        )
+    return documents
+
+
+def tokenize(text: str, hyphen_mode: HyphenMode) -> list[str]:
+    if hyphen_mode == "Keep hyphenated words together":
+        pattern = TOKEN_PATTERNS["keep"]
+    elif hyphen_mode == "Split hyphenated words":
+        pattern = TOKEN_PATTERNS["split"]
+    else:
+        raise ValueError(f"Unsupported hyphen handling mode: {hyphen_mode!r}.")
+    return pattern.findall(text)
+
+
+NLTK_RESOURCE_PATHS = {
+    "wordnet": ("corpora/wordnet.zip", "corpora/wordnet"),
+    "averaged_perceptron_tagger_eng": (
+        "taggers/averaged_perceptron_tagger_eng.zip",
+        "taggers/averaged_perceptron_tagger_eng",
+    ),
+}
+BUNDLED_NLTK_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "nltk_data"
+NLTK_DOWNLOAD_DIR = Path.home() / "nltk_data"
+if str(BUNDLED_NLTK_DATA_DIR) not in nltk.data.path:
+    nltk.data.path.insert(0, str(BUNDLED_NLTK_DATA_DIR))
+
+
+def _nltk_resource_available(paths: tuple[str, ...]) -> bool:
+    for resource_path in paths:
+        try:
+            nltk.data.find(resource_path)
+        except LookupError:
+            continue
+        return True
+    return False
+
+
+def ensure_nltk_language_data() -> None:
+    if all(
+        _nltk_resource_available(resource_paths)
+        for resource_paths in NLTK_RESOURCE_PATHS.values()
+    ):
+        return
+    try:
+        NLTK_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise MissingLanguageDataError(
+            f"Cannot prepare the NLTK data directory {NLTK_DOWNLOAD_DIR}: {error}"
+        ) from error
+    if str(NLTK_DOWNLOAD_DIR) not in nltk.data.path:
+        nltk.data.path.insert(0, str(NLTK_DOWNLOAD_DIR))
+
+    for package, resource_paths in NLTK_RESOURCE_PATHS.items():
+        if _nltk_resource_available(resource_paths):
+            continue
+        try:
+            downloaded = nltk.download(
+                package,
+                download_dir=str(NLTK_DOWNLOAD_DIR),
+                quiet=True,
+            )
+        except (OSError, ValueError) as error:
+            raise MissingLanguageDataError(
+                f"Unable to download NLTK data {package!r}: {error}. "
+                "Check network access or run "
+                "`python -m nltk.downloader wordnet averaged_perceptron_tagger_eng`."
+            ) from error
+        if not downloaded or not _nltk_resource_available(resource_paths):
+            raise MissingLanguageDataError(
+                f"Unable to obtain NLTK data {package!r}. Check network access or run "
+                "`python -m nltk.downloader wordnet averaged_perceptron_tagger_eng`."
+            )
+
+
+def _lemmatize_pos_aware(tokens: list[str]) -> list[str]:
+    return [
+        WORDNET_LEMMATIZER.lemmatize(
+            token,
+            PENN_TO_WORDNET_POS.get(tag[0], "n"),
+        )
+        for token, tag in pos_tag(tokens)
+    ]
+
+
+def normalize_tokens(
+    tokens: list[str],
+    normalization: Normalization,
+) -> list[str]:
+    if normalization == "None":
+        return list(tokens)
+    if normalization == "Porter stemming":
+        return [PORTER_STEMMER.stem(token) for token in tokens]
+    if normalization == "WordNet lemmatization":
+        try:
+            return _lemmatize_pos_aware(tokens)
+        except LookupError:
+            ensure_nltk_language_data()
+            try:
+                return _lemmatize_pos_aware(tokens)
+            except LookupError as error:
+                raise MissingLanguageDataError(
+                    "NLTK data is still unavailable after attempting to download "
+                    "the resources required for POS-aware lemmatization."
+                ) from error
+    raise ValueError(f"Unsupported normalization method: {normalization!r}.")
+
+
+def preprocess_text(
+    text: str,
+    *,
+    remove_stop_words: bool,
+    hyphen_mode: HyphenMode,
+    normalization: Normalization,
+) -> PreprocessingStages:
+    tokens = tokenize(text, hyphen_mode)
+    lowercased = [token.lower() for token in tokens]
+    stop_words_removed = (
+        [token for token in lowercased if token not in STOP_WORDS]
+        if remove_stop_words
+        else list(lowercased)
+    )
+    normalized = normalize_tokens(stop_words_removed, normalization)
+    return PreprocessingStages(tokens, lowercased, stop_words_removed, normalized)
+
+
+def tokenize_query(query: str, hyphen_mode: HyphenMode) -> list[str]:
+    if hyphen_mode == "Keep hyphenated words together":
+        pattern = QUERY_TOKEN_PATTERNS["keep"]
+    elif hyphen_mode == "Split hyphenated words":
+        pattern = QUERY_TOKEN_PATTERNS["split"]
+    else:
+        raise ValueError(f"Unsupported hyphen handling mode: {hyphen_mode!r}.")
+    return pattern.findall(query)
+
+
+def normalize_query_term(term: str, normalization: Normalization) -> str:
+    if "*" not in term and "?" not in term:
+        return normalize_tokens([term], normalization)[0]
+    return "".join(
+        fragment
+        if fragment in {"*", "?"} or not fragment
+        else normalize_tokens([fragment], normalization)[0]
+        for fragment in re.split(r"([*?])", term)
+    )
+
+
+def preprocess_query(
+    query: str,
+    *,
+    remove_stop_words: bool,
+    hyphen_mode: HyphenMode,
+    normalization: Normalization,
+) -> PreprocessingStages:
+    tokens = tokenize_query(query, hyphen_mode)
+    lowercased = [token.lower() for token in tokens]
+    stop_words_removed = (
+        [
+            token
+            for token in lowercased
+            if "*" in token or "?" in token or token not in STOP_WORDS
+        ]
+        if remove_stop_words
+        else list(lowercased)
+    )
+    normalized = [
+        normalize_query_term(token, normalization)
+        for token in stop_words_removed
+    ]
+    return PreprocessingStages(tokens, lowercased, stop_words_removed, normalized)
+
+
+def build_inverted_index(
+    documents: list[Document],
+    *,
+    remove_stop_words: bool,
+    hyphen_mode: HyphenMode,
+    normalization: Normalization,
+) -> tuple[dict[str, tuple[str, ...]], dict[str, PreprocessingStages]]:
+    postings: dict[str, set[str]] = {}
+    stages_by_id = {}
+    for document in documents:
+        stages = preprocess_text(
+            document.text,
+            remove_stop_words=remove_stop_words,
+            hyphen_mode=hyphen_mode,
+            normalization=normalization,
+        )
+        stages_by_id[document.document_id] = stages
+        for term in set(stages.normalized):
+            postings.setdefault(term, set()).add(document.document_id)
+    return (
+        {
+            term: tuple(sorted(document_ids))
+            for term, document_ids in sorted(postings.items())
+        },
+        stages_by_id,
+    )
+
+
+def search_documents(
+    query: str,
+    documents: list[Document],
+    index: dict[str, tuple[str, ...]],
+    *,
+    remove_stop_words: bool,
+    hyphen_mode: HyphenMode,
+    normalization: Normalization,
+    query_mode: QueryMode,
+) -> tuple[
+    list[SearchResult],
+    PreprocessingStages,
+    dict[str, tuple[str, ...]],
+]:
+    if query_mode not in ("OR (any query term)", "AND (all query terms)"):
+        raise ValueError(f"Unsupported query mode: {query_mode!r}.")
+    query_stages = preprocess_query(
+        query,
+        remove_stop_words=remove_stop_words,
+        hyphen_mode=hyphen_mode,
+        normalization=normalization,
+    )
+    query_terms = list(dict.fromkeys(query_stages.normalized))
+    if not query_terms:
+        return [], query_stages, {}
+    vocabulary = tuple(sorted(index))
+    gram_index = (
+        load_kgram_index(vocabulary)
+        if any("*" in term or "?" in term for term in query_terms)
+        else {}
+    )
+    query_term_groups = [
+        (
+            wildcard_matches(term, gram_index, vocabulary)
+            if "*" in term or "?" in term
+            else (term,)
+        )
+        for term in query_terms
+    ]
+    wildcard_expansions = {
+        term: group
+        for term, group in zip(query_terms, query_term_groups)
+        if "*" in term or "?" in term
+    }
+    matching_terms: dict[str, set[str]] = {}
+    matched_query_groups: dict[str, set[int]] = {}
+    for group_index, terms in enumerate(query_term_groups):
+        for term in terms:
+            for document_id in index.get(term, ()):
+                matching_terms.setdefault(document_id, set()).add(term)
+                matched_query_groups.setdefault(document_id, set()).add(group_index)
+    if query_mode == "AND (all query terms)":
+        matching_terms = {
+            document_id: terms
+            for document_id, terms in matching_terms.items()
+            if len(matched_query_groups[document_id]) == len(query_terms)
+        }
+    documents_by_id = {document.document_id: document for document in documents}
+    results = [
+        SearchResult(
+            document_id=document_id,
+            title=documents_by_id[document_id].title,
+            collection=documents_by_id[document_id].collection,
+            score=len(terms),
+            matched_terms=tuple(sorted(terms)),
+        )
+        for document_id, terms in matching_terms.items()
+    ]
+    results.sort(
+        key=lambda result: (
+            -result.score,
+            result.title.casefold(),
+            result.document_id,
+        )
+    )
+    return results, query_stages, wildcard_expansions
+
+
+def build_phrase_indexes(
+    documents: list[Document],
+    *,
+    hyphen_mode: HyphenMode,
+) -> tuple[BiwordIndex, PositionalIndex]:
+    biword_postings: dict[tuple[str, str], set[str]] = {}
+    positional_postings: dict[str, dict[str, list[int]]] = {}
+    for document in documents:
+        terms = [term.lower() for term in tokenize(document.text, hyphen_mode)]
+        for position, term in enumerate(terms):
+            positional_postings.setdefault(term, {}).setdefault(
+                document.document_id, []
+            ).append(position)
+        for position in range(len(terms) - 1):
+            pair = (terms[position], terms[position + 1])
+            biword_postings.setdefault(pair, set()).add(document.document_id)
+    sorted_biwords = {
+        pair: tuple(sorted(document_ids))
+        for pair, document_ids in sorted(biword_postings.items())
+    }
+    sorted_positions = {
+        term: {
+            document_id: tuple(positions)
+            for document_id, positions in sorted(document_positions.items())
+        }
+        for term, document_positions in sorted(positional_postings.items())
+    }
+    return sorted_biwords, sorted_positions
+
+
+def _phrase_terms(phrase: str, hyphen_mode: HyphenMode) -> list[str]:
+    terms = [term.lower() for term in tokenize(phrase, hyphen_mode)]
+    if len(terms) < 2:
+        raise ValueError("Phrase queries must contain at least two terms.")
+    return terms
+
+
+def search_biword_phrase(
+    phrase: str,
+    index: BiwordIndex,
+    *,
+    hyphen_mode: HyphenMode,
+) -> tuple[str, ...]:
+    terms = _phrase_terms(phrase, hyphen_mode)
+    pair_postings = [
+        set(index.get((left, right), ()))
+        for left, right in zip(terms, terms[1:])
+    ]
+    if any(not postings for postings in pair_postings):
+        return ()
+    return tuple(sorted(set.intersection(*pair_postings)))
+
+
+def search_positional_phrase(
+    phrase: str,
+    index: PositionalIndex,
+    *,
+    hyphen_mode: HyphenMode,
+) -> tuple[str, ...]:
+    terms = _phrase_terms(phrase, hyphen_mode)
+    candidate_ids = set(index.get(terms[0], {}))
+    for term in terms[1:]:
+        candidate_ids.intersection_update(index.get(term, {}))
+    matches = []
+    for document_id in candidate_ids:
+        starts = set(index[terms[0]][document_id])
+        for offset, term in enumerate(terms[1:], start=1):
+            starts.intersection_update(
+                position - offset
+                for position in index[term][document_id]
+            )
+        if starts:
+            matches.append(document_id)
+    return tuple(sorted(matches))
+
+
+def find_biword_false_positive(
+    documents: list[Document],
+    biword_index: BiwordIndex,
+    positional_index: PositionalIndex,
+    *,
+    hyphen_mode: HyphenMode,
+) -> tuple[str, str] | None:
+    checked_phrases: set[tuple[str, str, str]] = set()
+    for document in documents:
+        terms = [term.lower() for term in tokenize(document.text, hyphen_mode)]
+        for position in range(len(terms) - 2):
+            phrase_terms = tuple(terms[position : position + 3])
+            if phrase_terms in checked_phrases:
+                continue
+            checked_phrases.add(phrase_terms)
+            candidates = set(
+                biword_index.get((phrase_terms[0], phrase_terms[1]), ())
+            )
+            candidates.intersection_update(
+                biword_index.get((phrase_terms[1], phrase_terms[2]), ())
+            )
+            for document_id in sorted(candidates):
+                starts = set(
+                    positional_index.get(phrase_terms[0], {}).get(document_id, ())
+                )
+                starts.intersection_update(
+                    position - 1
+                    for position in positional_index.get(phrase_terms[1], {}).get(
+                        document_id, ()
+                    )
+                )
+                starts.intersection_update(
+                    position - 2
+                    for position in positional_index.get(phrase_terms[2], {}).get(
+                        document_id, ()
+                    )
+                )
+                if not starts:
+                    return " ".join(phrase_terms), document_id
+    return None
+
+
+@dataclass(slots=True)
+class BSTNode:
+    key: str
+    value: tuple[str, ...]
+    left: BSTNode | None = None
+    right: BSTNode | None = None
+
+
+class BinarySearchTree:
+    def __init__(self) -> None:
+        self.root: BSTNode | None = None
+        self.size = 0
+
+    def insert(self, key: str, value: tuple[str, ...]) -> None:
+        if self.root is None:
+            self.root = BSTNode(key, value)
+            self.size = 1
+            return
+        node = self.root
+        while True:
+            if key == node.key:
+                node.value = value
+                return
+            if key < node.key:
+                if node.left is None:
+                    node.left = BSTNode(key, value)
+                    self.size += 1
+                    return
+                node = node.left
+            else:
+                if node.right is None:
+                    node.right = BSTNode(key, value)
+                    self.size += 1
+                    return
+                node = node.right
+
+    def locate(self, key: str) -> BSTNode | None:
+        node = self.root
+        while node is not None:
+            if key == node.key:
+                return node
+            node = node.left if key < node.key else node.right
+        return None
+
+
+@dataclass(slots=True)
+class BTreeNode:
+    leaf: bool = True
+    keys: list[str] = field(default_factory=list)
+    values: list[tuple[str, ...]] = field(default_factory=list)
+    children: list[BTreeNode] = field(default_factory=list)
+
+
+class BTree:
+    """B-tree order is the maximum number of children per node."""
+
+    def __init__(self, order: int = 8) -> None:
+        if order < 4 or order % 2:
+            raise ValueError("B-tree order must be an even integer of at least 4.")
+        self.order = order
+        self.minimum_degree = order // 2
+        self.root = BTreeNode()
+        self.size = 0
+
+    def locate(self, key: str) -> tuple[BTreeNode, int] | None:
+        node = self.root
+        while True:
+            position = 0
+            while position < len(node.keys) and key > node.keys[position]:
+                position += 1
+            if position < len(node.keys) and key == node.keys[position]:
+                return node, position
+            if node.leaf:
+                return None
+            node = node.children[position]
+
+    def insert(self, key: str, value: tuple[str, ...]) -> None:
+        existing = self.locate(key)
+        if existing is not None:
+            node, position = existing
+            node.values[position] = value
+            return
+        if len(self.root.keys) == self.order - 1:
+            new_root = BTreeNode(leaf=False, children=[self.root])
+            self._split_child(new_root, 0)
+            self.root = new_root
+        self._insert_nonfull(self.root, key, value)
+        self.size += 1
+
+    def _split_child(self, parent: BTreeNode, child_position: int) -> None:
+        degree = self.minimum_degree
+        full_child = parent.children[child_position]
+        middle = degree - 1
+        right_child = BTreeNode(leaf=full_child.leaf)
+        median_key = full_child.keys[middle]
+        median_value = full_child.values[middle]
+        right_child.keys = full_child.keys[degree:]
+        right_child.values = full_child.values[degree:]
+        full_child.keys = full_child.keys[:middle]
+        full_child.values = full_child.values[:middle]
+        if not full_child.leaf:
+            right_child.children = full_child.children[degree:]
+            full_child.children = full_child.children[:degree]
+        parent.keys.insert(child_position, median_key)
+        parent.values.insert(child_position, median_value)
+        parent.children.insert(child_position + 1, right_child)
+
+    def _insert_nonfull(
+        self,
+        node: BTreeNode,
+        key: str,
+        value: tuple[str, ...],
+    ) -> None:
+        position = 0
+        while position < len(node.keys) and key > node.keys[position]:
+            position += 1
+        if node.leaf:
+            node.keys.insert(position, key)
+            node.values.insert(position, value)
+            return
+        if len(node.children[position].keys) == self.order - 1:
+            self._split_child(node, position)
+            if key > node.keys[position]:
+                position += 1
+        self._insert_nonfull(node.children[position], key, value)
+
+
+def build_dictionary_structures(
+    index: Mapping[str, tuple[str, ...]],
+    *,
+    btree_order: int = 8,
+    seed: int = 36,
+) -> tuple[BinarySearchTree, BTree]:
+    bst = BinarySearchTree()
+    btree = BTree(order=btree_order)
+    terms = list(index)
+    random.Random(seed).shuffle(terms)
+    for term in terms:
+        bst.insert(term, index[term])
+        btree.insert(term, index[term])
+    return bst, btree
+
+
+def _timing_samples_us(
+    operation: Callable[[str], object],
+    queries: list[str],
+    *,
+    repetitions: int,
+    warmups: int,
+    timed_runs: int,
+) -> list[float]:
+    for _ in range(warmups):
+        for query in queries:
+            operation(query)
+    samples = []
+    for _ in range(timed_runs):
+        started = perf_counter_ns()
+        for _ in range(repetitions):
+            for query in queries:
+                operation(query)
+        elapsed_ns = perf_counter_ns() - started
+        samples.append(elapsed_ns / (repetitions * len(queries)) / 1_000)
+    return samples
+
+
+def benchmark_dictionary_search(
+    bst: BinarySearchTree,
+    btree: BTree,
+    present_queries: list[str],
+    absent_queries: list[str],
+    documents_by_id: Mapping[str, Document],
+    *,
+    repetitions: int = 100,
+    warmups: int = 3,
+    timed_runs: int = 7,
+    bst_insertion_order: str = "sorted vocabulary shuffled with seed 36",
+) -> list[dict[str, str | int | float | None]]:
+    if not present_queries or not absent_queries:
+        raise ValueError("Present and absent query sets must both be nonempty.")
+    if repetitions < 1 or warmups < 0 or timed_runs < 2:
+        raise ValueError(
+            "Repetitions must be positive, warmups nonnegative, "
+            "and timed runs at least two."
+        )
+    if set(present_queries) & set(absent_queries):
+        raise ValueError("Present and absent query sets must be disjoint.")
+    if any(
+        bst.locate(query) is None or btree.locate(query) is None
+        for query in present_queries
+    ):
+        raise ValueError("Every present query must exist in both dictionaries.")
+    if any(
+        bst.locate(query) is not None or btree.locate(query) is not None
+        for query in absent_queries
+    ):
+        raise ValueError("Every absent query must be missing from both dictionaries.")
+
+    def retrieve_bst(query: str) -> list[Document]:
+        node = bst.locate(query)
+        return (
+            [documents_by_id[document_id] for document_id in node.value]
+            if node is not None
+            else []
         )
 
-    module_name = "_sherlock_holmes_notebook_backend"
-    backend_module = types.ModuleType(module_name)
-    backend_module.__file__ = str(Path(__file__).resolve())
-    sys.modules[module_name] = backend_module
-    cell_source = runtime_cells[0].get("source", "")
-    source = "".join(cell_source) if isinstance(cell_source, list) else cell_source
-    exec(
-        compile(source, f"{NOTEBOOK_PATH}#backend", "exec"),
-        backend_module.__dict__,
+    def retrieve_btree(query: str) -> list[Document]:
+        handle = btree.locate(query)
+        if handle is None:
+            return []
+        node, position = handle
+        return [
+            documents_by_id[document_id]
+            for document_id in node.values[position]
+        ]
+
+    rows = []
+    for name, lookup, retrieve in (
+        ("BST", bst.locate, retrieve_bst),
+        (f"B-tree (order {btree.order})", btree.locate, retrieve_btree),
+    ):
+        for query_set, queries in (
+            ("Present", present_queries),
+            ("Absent", absent_queries),
+        ):
+            lookup_samples = _timing_samples_us(
+                lookup,
+                queries,
+                repetitions=repetitions,
+                warmups=warmups,
+                timed_runs=timed_runs,
+            )
+            retrieval_samples = (
+                _timing_samples_us(
+                    retrieve,
+                    queries,
+                    repetitions=repetitions,
+                    warmups=warmups,
+                    timed_runs=timed_runs,
+                )
+                if query_set == "Present"
+                else []
+            )
+            rows.append(
+                {
+                    "Structure": name,
+                    "Query set": query_set,
+                    "Queries": len(queries),
+                    "Timed runs": timed_runs,
+                    "BST insertion order": bst_insertion_order,
+                    "B-tree order": btree.order,
+                    "Lookup median (µs/query)": round(
+                        statistics.median(lookup_samples), 3
+                    ),
+                    "Lookup min (µs/query)": round(min(lookup_samples), 3),
+                    "Lookup max (µs/query)": round(max(lookup_samples), 3),
+                    "Retrieval median (µs/query)": (
+                        round(statistics.median(retrieval_samples), 3)
+                        if retrieval_samples
+                        else None
+                    ),
+                    "Retrieval min (µs/query)": (
+                        round(min(retrieval_samples), 3)
+                        if retrieval_samples
+                        else None
+                    ),
+                    "Retrieval max (µs/query)": (
+                        round(max(retrieval_samples), 3)
+                        if retrieval_samples
+                        else None
+                    ),
+                }
+            )
+    return rows
+
+
+_runtime_file = globals().get("__file__")
+_candidate_roots = (
+    [Path(_runtime_file).resolve().parent.parent] if _runtime_file else []
+)
+_candidate_roots.extend((Path.cwd(), *Path.cwd().parents))
+REPOSITORY_ROOT = next(
+    (root for root in _candidate_roots if (root / "data" / "manifest.csv").is_file()),
+    None,
+)
+if REPOSITORY_ROOT is None:
+    raise FileNotFoundError(
+        "Could not locate data/manifest.csv from the app or repository root."
     )
-    return backend_module
+DATA_DIR = REPOSITORY_ROOT / "data"
+MANIFEST_PATH = DATA_DIR / "manifest.csv"
+EXPERIMENT_CONFIG_PATH = DATA_DIR / "experiment_config.json"
 
 
-backend: Any = _load_notebook_backend()
+def load_experiment_config() -> dict[str, Any]:
+    try:
+        with EXPERIMENT_CONFIG_PATH.open(encoding="utf-8") as stream:
+            config = json.load(stream)
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError(
+            f"Unable to read experiment configuration {EXPERIMENT_CONFIG_PATH}: {error}"
+        ) from error
+    if not isinstance(config, dict):
+        raise ValueError("Experiment configuration must be a JSON object.")
+    return config
+
+
+EXPERIMENT_CONFIG = load_experiment_config()
+
+
+class UploadedFileProtocol(Protocol):
+    name: str
+
+    def getvalue(self) -> bytes: ...
+
+
+@st.cache_data(show_spinner="Loading and extracting the repository corpus...")
+def load_repository_corpus() -> list[Document]:
+    return load_manifest_documents(MANIFEST_PATH)
+
+
+@st.cache_data(show_spinner="Building phrase indexes...")
+def load_phrase_analysis(
+    documents: list[Document],
+    hyphen_mode: HyphenMode,
+) -> tuple[BiwordIndex, PositionalIndex, tuple[str, str] | None]:
+    biword_index, positional_index = build_phrase_indexes(
+        documents,
+        hyphen_mode=hyphen_mode,
+    )
+    false_positive = find_biword_false_positive(
+        documents,
+        biword_index,
+        positional_index,
+        hyphen_mode=hyphen_mode,
+    )
+    return biword_index, positional_index, false_positive
+
+
+@st.cache_data(show_spinner="Building and benchmarking BST and B-tree...")
+def load_dictionary_benchmark(
+    index: dict[str, tuple[str, ...]],
+    documents: list[Document],
+) -> tuple[list[dict[str, str | int | float | None]], list[str], list[str]]:
+    if len(index) < 2:
+        raise ValueError("At least two indexed terms are needed for the benchmark.")
+    bst, btree = build_dictionary_structures(index, btree_order=8, seed=36)
+    terms = sorted(
+        term
+        for term in index
+        if len(term) >= 3 and term.isalpha()
+    )
+    if len(terms) < 2:
+        raise ValueError("At least two meaningful alphabetic terms are needed.")
+    query_count = min(32, len(terms))
+    present_queries = [
+        terms[round(position * (len(terms) - 1) / (query_count - 1))]
+        for position in range(query_count)
+    ]
+    absent_queries = [
+        f"__absent_dictionary_term_{number}__" for number in range(query_count)
+    ]
+    rows = benchmark_dictionary_search(
+        bst,
+        btree,
+        present_queries,
+        absent_queries,
+        {document.document_id: document for document in documents},
+    )
+    return rows, present_queries, absent_queries
+
+
+def uploaded_documents(
+    uploaded_files: list[UploadedFileProtocol],
+) -> tuple[list[Document], list[str]]:
+    documents: list[Document] = []
+    errors: list[str] = []
+    for number, uploaded_file in enumerate(uploaded_files, start=1):
+        try:
+            text = extract_text(uploaded_file.name, uploaded_file.getvalue())
+        except DocumentLoadError as error:
+            errors.append(str(error))
+            continue
+        documents.append(
+            Document(
+                document_id=f"UPLOAD-{number:03}",
+                title=Path(uploaded_file.name).stem.replace("_", " "),
+                collection="Uploaded",
+                source_url="",
+                format=Path(uploaded_file.name).suffix[1:].upper(),
+                filename=uploaded_file.name,
+                text=text,
+            )
+        )
+    return documents, errors
+
+
+@st.cache_data(show_spinner="Comparing stemming and lemmatization...")
+def evaluate_preprocessing_methods(
+    documents: list[Document],
+) -> tuple[list[dict[str, str | float | int]], list[dict[str, str | float | int]], str]:
+    queries = EXPERIMENT_CONFIG.get("evaluation_queries", [])
+    document_ids = {document.document_id for document in documents}
+    if not queries or any(
+        not set(query["relevant_document_ids"]).issubset(document_ids)
+        for query in queries
+    ):
+        raise ValueError(
+            "The fixed relevance judgments apply only to the complete repository corpus."
+        )
+
+    def metric_row(
+        method_label: str,
+        normalization_method: Normalization,
+        *,
+        remove_stop_words: bool,
+    ) -> dict[str, str | float | int]:
+        index, _ = build_inverted_index(
+            documents,
+            remove_stop_words=remove_stop_words,
+            hyphen_mode="Split hyphenated words",
+            normalization=normalization_method,
+        )
+        precision_at_5 = []
+        average_precisions = []
+        for judgment in queries:
+            query = str(judgment["query"])
+            relevant_ids = set(judgment["relevant_document_ids"])
+            results, _, _ = search_documents(
+                query,
+                documents,
+                index,
+                remove_stop_words=remove_stop_words,
+                hyphen_mode="Split hyphenated words",
+                normalization=normalization_method,
+                query_mode="OR (any query term)",
+            )
+            ranked_ids = [result.document_id for result in results]
+            precision_at_5.append(
+                sum(document_id in relevant_ids for document_id in ranked_ids[:5])
+                / 5
+            )
+            relevant_ranks = [
+                rank
+                for rank, document_id in enumerate(ranked_ids, start=1)
+                if document_id in relevant_ids
+            ]
+            average_precisions.append(
+                sum(
+                    sum(document_id in relevant_ids for document_id in ranked_ids[:rank])
+                    / rank
+                    for rank in relevant_ranks
+                )
+                / len(relevant_ids)
+            )
+        return {
+            "Method": method_label,
+            "Queries": len(queries),
+            "Precision@5": round(sum(precision_at_5) / len(precision_at_5), 3),
+            "MAP": round(sum(average_precisions) / len(average_precisions), 3),
+        }
+
+    normalization_rows = [
+        metric_row(method, method, remove_stop_words=True)
+        for method in (
+            "None",
+            "Porter stemming",
+            "WordNet lemmatization",
+        )
+    ]
+    stop_word_rows = [
+        metric_row("Disabled", "None", remove_stop_words=False),
+        metric_row("Enabled", "None", remove_stop_words=True),
+    ]
+    best_method = max(normalization_rows, key=lambda row: float(row["MAP"]))
+    inference = (
+        f"{best_method['Method']} had the highest MAP on this fixed "
+        f"{len(queries)}-query judgment set. This corpus-specific result does not "
+        "establish a universal winner."
+    )
+    return normalization_rows, stop_word_rows, inference
+
+
+def term_kgrams(term: str, k: int = 3) -> tuple[str, ...]:
+    if k < 1:
+        raise ValueError("K-gram size must be a positive integer.")
+    normalized = term.casefold()
+    if not normalized:
+        raise ValueError("A term is required to generate k-grams.")
+    padded = "^" * (k - 1) + normalized + "$" * (k - 1)
+    return tuple(
+        padded[position : position + k]
+        for position in range(len(padded) - k + 1)
+    )
+
+
+def build_kgram_index(terms: tuple[str, ...], k: int = 3) -> dict[str, tuple[str, ...]]:
+    postings: dict[str, set[str]] = {}
+    for term in sorted({term.casefold() for term in terms}):
+        for gram in set(term_kgrams(term, k=k)):
+            postings.setdefault(gram, set()).add(term)
+    return {
+        gram: tuple(sorted(indexed_terms))
+        for gram, indexed_terms in sorted(postings.items())
+    }
+
+
+@st.cache_data(show_spinner="Building the k-gram index...")
+def load_kgram_index(terms: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
+    return build_kgram_index(terms)
+
+
+def kgram_candidates(
+    query: str,
+    gram_index: Mapping[str, tuple[str, ...]],
+    vocabulary: tuple[str, ...] | None = None,
+    *,
+    max_distance: int = 2,
+) -> tuple[str, ...]:
+    query_grams = set(term_kgrams(query))
+    overlap_counts: Counter[str] = Counter()
+    for gram in query_grams:
+        overlap_counts.update(gram_index.get(gram, ()))
+    minimum_overlap = max(1, math.ceil(len(query_grams) * 0.4))
+    candidates = {
+        term for term, overlap in overlap_counts.items()
+        if overlap >= minimum_overlap and abs(len(query) - len(term)) <= max_distance
+    }
+    if vocabulary is not None and len(candidates) < 8 and len(query_grams) < 4:
+        candidates.update(
+            term for term in vocabulary if abs(len(query) - len(term)) == 1
+        )
+    return tuple(sorted(candidates))
+
+
+def levenshtein_distance(left: str, right: str) -> int:
+    left = left.casefold()
+    right = right.casefold()
+    if len(left) < len(right):
+        left, right = right, left
+    previous_row = list(range(len(right) + 1))
+    for left_position, left_character in enumerate(left, start=1):
+        current_row = [left_position]
+        for right_position, right_character in enumerate(right, start=1):
+            current_row.append(
+                min(
+                    current_row[right_position - 1] + 1,
+                    previous_row[right_position] + 1,
+                    previous_row[right_position - 1]
+                    + (left_character != right_character),
+                )
+            )
+        previous_row = current_row
+    return previous_row[-1]
+
+
+def spelling_suggestions(
+    query: str,
+    gram_index: Mapping[str, tuple[str, ...]],
+    postings: Mapping[str, tuple[str, ...]],
+    *,
+    max_distance: int = 2,
+    limit: int = 8,
+) -> list[dict[str, str | int]]:
+    normalized_query = query.casefold()
+    candidate_terms = kgram_candidates(
+        normalized_query,
+        gram_index,
+        tuple(postings),
+        max_distance=max_distance,
+    )
+    return rank_spelling_candidates(
+        normalized_query,
+        candidate_terms,
+        postings,
+        max_distance=max_distance,
+        limit=limit,
+    )
+
+
+def rank_spelling_candidates(
+    query: str,
+    candidates: tuple[str, ...],
+    postings: Mapping[str, tuple[str, ...]],
+    *,
+    max_distance: int = 2,
+    limit: int = 8,
+) -> list[dict[str, str | int]]:
+    suggestions = []
+    for candidate in candidates:
+        if candidate not in postings or abs(len(query) - len(candidate)) > max_distance:
+            continue
+        distance = levenshtein_distance(query, candidate)
+        if distance <= max_distance:
+            suggestions.append(
+                {
+                    "Suggested term": candidate,
+                    "Edit distance": distance,
+                    "Document frequency": len(postings[candidate]),
+                }
+            )
+    suggestions.sort(
+        key=lambda row: (
+            int(row["Edit distance"]),
+            -int(row["Document frequency"]),
+            str(row["Suggested term"]),
+        )
+    )
+    return suggestions[:limit]
+
+
+def evaluate_spelling_corrections(
+    postings: Mapping[str, tuple[str, ...]],
+    gram_index: Mapping[str, tuple[str, ...]],
+    *,
+    normalization: Normalization = "None",
+) -> list[dict[str, str | int | None]]:
+    vocabulary = tuple(sorted(postings))
+    result_rows = []
+    for case in EXPERIMENT_CONFIG.get("spelling_typos", []):
+        typo = str(case["typo"])
+        expected = str(case["correct_term"])
+        edit_type = str(case["edit_type"])
+        if edit_type == "transposition":
+            is_single_edit = (
+                len(typo) == len(expected)
+                and sum(left != right for left, right in zip(typo, expected)) == 2
+                and any(
+                    typo[position] == expected[position + 1]
+                    and typo[position + 1] == expected[position]
+                    for position in range(len(typo) - 1)
+                )
+            )
+        else:
+            is_single_edit = levenshtein_distance(typo, expected) == 1
+        normalized_typo = normalize_tokens([typo], normalization)[0]
+        normalized_expected = normalize_tokens([expected], normalization)[0]
+        if normalized_expected not in postings or not is_single_edit:
+            raise ValueError(f"Invalid spelling test case: {typo!r} -> {expected!r}.")
+        filtered_candidates = kgram_candidates(
+            normalized_typo,
+            gram_index,
+            vocabulary,
+        )
+        filtered_suggestions = rank_spelling_candidates(
+            normalized_typo,
+            filtered_candidates,
+            postings,
+        )
+        baseline_suggestions = rank_spelling_candidates(
+            normalized_typo,
+            vocabulary,
+            postings,
+        )
+
+        def rank_of_expected(
+            suggestions: list[dict[str, str | int]],
+        ) -> int | None:
+            return next(
+                (
+                    rank
+                    for rank, suggestion in enumerate(suggestions, start=1)
+                    if suggestion["Suggested term"] == normalized_expected
+                ),
+                None,
+            )
+
+        result_rows.append(
+            {
+                "Typo": typo,
+                "Edit type": edit_type,
+                "Expected term": normalized_expected,
+                "K-gram rank (top 8)": rank_of_expected(filtered_suggestions),
+                "Vocabulary rank (top 8)": rank_of_expected(baseline_suggestions),
+                "K-gram candidates checked": len(filtered_candidates),
+                "Vocabulary candidates checked": len(vocabulary),
+            }
+        )
+    return result_rows
+
+
+def wildcard_matches(
+    pattern: str,
+    gram_index: Mapping[str, tuple[str, ...]],
+    vocabulary: tuple[str, ...],
+    *,
+    k: int = 3,
+) -> tuple[str, ...]:
+    if not pattern:
+        raise ValueError("A wildcard pattern is required.")
+    if k < 1:
+        raise ValueError("K-gram size must be a positive integer.")
+    normalized_pattern = pattern.casefold()
+    literals = re.split(r"[*?]", normalized_pattern)
+    longest_literal = max(literals, key=len, default="")
+    if len(longest_literal) >= k:
+        grams = {
+            longest_literal[position : position + k]
+            for position in range(len(longest_literal) - k + 1)
+        }
+        gram_postings = [
+            set(gram_index.get(gram, ()))
+            for gram in sorted(grams)
+        ]
+        candidates = (
+            gram_postings[0].intersection(*gram_postings[1:])
+            if gram_postings
+            else set()
+        )
+    else:
+        candidates = {term.casefold() for term in vocabulary}
+    wildcard_replacements = {"*": ".*", "?": "."}
+    regex = "".join(
+        wildcard_replacements.get(character, re.escape(character))
+        for character in normalized_pattern
+    )
+    return tuple(
+        sorted(
+            term
+            for term in candidates
+            if re.fullmatch(regex, term) is not None
+        )
+    )
+
+def first_hyphenated_example(documents: list[Document]) -> str | None:
+    pattern = re.compile(r"[A-Za-z0-9]+[-‐‑][A-Za-z0-9]+")
+    return next(
+        (
+            match.group(0)
+            for document in documents
+            for match in pattern.finditer(document.text)
+        ),
+        None,
+    )
+
+
+def mean_candidate_count(
+    rows: list[dict[str, str | int | None]],
+) -> float:
+    if not rows:
+        raise ValueError("At least one spelling evaluation row is required.")
+    return statistics.mean(int(row["K-gram candidates checked"]) for row in rows)
+
+
+def timing_conclusion(
+    label: str,
+    left: Mapping[str, str | int | float | None],
+    right: Mapping[str, str | int | float | None],
+    median_key: str,
+    minimum_key: str,
+    maximum_key: str,
+) -> str:
+    left_median = float(left[median_key])
+    right_median = float(right[median_key])
+    winner = "BST" if left_median < right_median else "B-tree"
+    ranges_overlap = max(
+        float(left[minimum_key]), float(right[minimum_key])
+    ) <= min(float(left[maximum_key]), float(right[maximum_key]))
+    if left_median == right_median:
+        return f"{label} medians tied at the displayed precision."
+    if ranges_overlap:
+        return (
+            f"{winner} had the lower median {label}, but observed run "
+            "ranges overlap, so the difference is inconclusive."
+        )
+    return f"{winner} had lower median {label}; the observed ranges did not overlap."
 
 
 def token_preview(tokens: list[str], limit: int = 80) -> str:
@@ -50,6 +1425,7 @@ def token_preview(tokens: list[str], limit: int = 80) -> str:
     if len(tokens) > limit:
         preview += f"\n... ({len(tokens) - limit} more tokens)"
     return preview or "(no tokens)"
+
 
 def main() -> None:
     st.set_page_config(
@@ -190,8 +1566,8 @@ def main() -> None:
 
     if corpus_source == "Repository dataset":
         try:
-            documents = backend.load_repository_corpus()
-        except backend.DocumentLoadError as error:
+            documents = load_repository_corpus()
+        except DocumentLoadError as error:
             st.error(f"Could not load the repository corpus: {error}")
             st.stop()
         load_errors: list[str] = []
@@ -199,7 +1575,7 @@ def main() -> None:
         if not uploaded_files:
             st.info("Upload one or more TXT, DOCX, or PDF files to begin.")
             st.stop()
-        documents, load_errors = backend.uploaded_documents(uploaded_files)
+        documents, load_errors = uploaded_documents(uploaded_files)
         for error in load_errors:
             st.warning(error)
         if not documents:
@@ -212,13 +1588,13 @@ def main() -> None:
         )
 
     try:
-        inverted_index, stages_by_id = backend.build_inverted_index(
+        inverted_index, stages_by_id = build_inverted_index(
             documents,
             remove_stop_words=remove_stop_words,
             hyphen_mode=hyphen_mode,
             normalization=normalization,
         )
-    except backend.MissingLanguageDataError as error:
+    except MissingLanguageDataError as error:
         st.error(str(error))
         st.stop()
 
@@ -248,7 +1624,7 @@ def main() -> None:
     submitted_query = st.session_state.get("submitted_query", "")
     if submitted_query:
         try:
-            results, query_stages, wildcard_expansions = backend.search_documents(
+            results, query_stages, wildcard_expansions = search_documents(
                 submitted_query,
                 documents,
                 inverted_index,
@@ -257,7 +1633,7 @@ def main() -> None:
                 normalization=normalization,
                 query_mode=query_mode,
             )
-        except backend.MissingLanguageDataError as error:
+        except MissingLanguageDataError as error:
             st.error(str(error))
             results = []
             query_stages = None
@@ -339,7 +1715,7 @@ def main() -> None:
                 )
             )
             if unmatched_terms:
-                gram_index = backend.load_kgram_index(tuple(sorted(inverted_index)))
+                gram_index = load_kgram_index(tuple(sorted(inverted_index)))
                 correction_rows = []
                 for term in unmatched_terms:
                     correction_rows.extend(
@@ -349,7 +1725,7 @@ def main() -> None:
                             "Edit distance": suggestion["Edit distance"],
                             "Documents": suggestion["Document frequency"],
                         }
-                        for suggestion in backend.spelling_suggestions(
+                        for suggestion in spelling_suggestions(
                             term,
                             gram_index,
                             inverted_index,
@@ -468,7 +1844,7 @@ def main() -> None:
                     )
 
         with st.expander("See how hyphen handling changes tokenization"):
-            hyphen_example = backend.first_hyphenated_example(documents)
+            hyphen_example = first_hyphenated_example(documents)
             if hyphen_example is None:
                 st.info("No hyphenated terms were found in this collection.")
             else:
@@ -477,13 +1853,13 @@ def main() -> None:
                         {
                             "Setting": "Split hyphenated words",
                             "Output": " · ".join(
-                                backend.tokenize(hyphen_example, "Split hyphenated words")
+                                tokenize(hyphen_example, "Split hyphenated words")
                             ),
                         },
                         {
                             "Setting": "Keep hyphenated words together",
                             "Output": " · ".join(
-                                backend.tokenize(
+                                tokenize(
                                     hyphen_example,
                                     "Keep hyphenated words together",
                                 )
@@ -496,9 +1872,9 @@ def main() -> None:
         with st.expander("Compare stemming and lemmatization"):
             try:
                 evaluation_rows, stop_word_rows, inference = (
-                    backend.evaluate_preprocessing_methods(documents)
+                    evaluate_preprocessing_methods(documents)
                 )
-            except backend.MissingLanguageDataError as error:
+            except MissingLanguageDataError as error:
                 st.error(str(error))
             except ValueError as error:
                 st.warning(str(error))
@@ -531,7 +1907,7 @@ def main() -> None:
                                     judgment["relevant_document_ids"]
                                 ),
                             }
-                            for judgment in backend.EXPERIMENT_CONFIG["evaluation_queries"]
+                            for judgment in EXPERIMENT_CONFIG["evaluation_queries"]
                         ],
                         hide_index=True,
                         width="stretch",
@@ -623,7 +1999,7 @@ def main() -> None:
             "Phrase indexes preserve stop words and word order. The selected hyphen "
             "setting is used, but stemming and lemmatization are not applied."
         )
-        biword_index, positional_index, corpus_false_positive = backend.load_phrase_analysis(
+        biword_index, positional_index, corpus_false_positive = load_phrase_analysis(
             documents,
             hyphen_mode,
         )
@@ -674,12 +2050,12 @@ def main() -> None:
         submitted_phrase = st.session_state.get("submitted_phrase_query", "")
         if submitted_phrase:
             try:
-                biword_matches = backend.search_biword_phrase(
+                biword_matches = search_biword_phrase(
                     submitted_phrase,
                     biword_index,
                     hyphen_mode=hyphen_mode,
                 )
-                positional_matches = backend.search_positional_phrase(
+                positional_matches = search_positional_phrase(
                     submitted_phrase,
                     positional_index,
                     hyphen_mode=hyphen_mode,
@@ -747,7 +2123,7 @@ def main() -> None:
             "children (seven keys) per node."
         )
         try:
-            benchmark_rows, present_queries, absent_queries = backend.load_dictionary_benchmark(
+            benchmark_rows, present_queries, absent_queries = load_dictionary_benchmark(
                 inverted_index,
                 documents,
             )
@@ -775,7 +2151,7 @@ def main() -> None:
             btree_retrieval_value, (int, float)
         ):
             raise RuntimeError("Present-term rows must include retrieval timings.")
-        lookup_inference = backend.timing_conclusion(
+        lookup_inference = timing_conclusion(
             "present-term lookup",
             bst_present,
             btree_present,
@@ -783,7 +2159,7 @@ def main() -> None:
             "Lookup min (µs/query)",
             "Lookup max (µs/query)",
         )
-        retrieval_inference = backend.timing_conclusion(
+        retrieval_inference = timing_conclusion(
             "present-term retrieval",
             bst_present,
             btree_present,
@@ -811,9 +2187,10 @@ def main() -> None:
             "Very short queries use a one-character length fallback; edit distance "
             "ranks the remaining suggestions."
         )
-        spelling_test_rows = backend.evaluate_spelling_corrections(
+        spelling_test_rows = evaluate_spelling_corrections(
             inverted_index,
-            backend.load_kgram_index(tuple(sorted(inverted_index))),
+            load_kgram_index(tuple(sorted(inverted_index))),
+            normalization=normalization,
         )
         kgram_recall = sum(
             row["K-gram rank (top 8)"] is not None
@@ -823,7 +2200,7 @@ def main() -> None:
             row["Vocabulary rank (top 8)"] is not None
             for row in spelling_test_rows
         )
-        mean_kgram_candidates = backend.mean_candidate_count(spelling_test_rows)
+        mean_kgram_candidates = mean_candidate_count(spelling_test_rows)
         spelling_metrics = st.columns(3)
         spelling_metrics[0].metric(
             "K-gram correct in top 8",
@@ -841,6 +2218,7 @@ def main() -> None:
         with st.expander("Fixed typo-set evaluation"):
             st.dataframe(spelling_test_rows, hide_index=True, width="stretch")
             st.caption(
+                "The selected normalization is applied to typo and expected terms. "
                 "The set contains single-character substitutions, insertions, "
                 "deletions, and transpositions. The vocabulary-wide baseline checks "
                 "every indexed term; both methods rank the same top-eight suggestions."
@@ -861,26 +2239,26 @@ def main() -> None:
         )
         if submitted_spelling_query:
             try:
-                query_stages = backend.preprocess_text(
+                query_stages = preprocess_text(
                     submitted_spelling_query,
                     remove_stop_words=remove_stop_words,
                     hyphen_mode=hyphen_mode,
                     normalization=normalization,
                 )
-            except backend.MissingLanguageDataError as error:
+            except MissingLanguageDataError as error:
                 st.error(str(error))
             else:
                 if len(query_stages.normalized) != 1:
                     st.warning("Enter exactly one non-stop-word term.")
                 else:
                     normalized_query = query_stages.normalized[0]
-                    kgram_index = backend.load_kgram_index(tuple(sorted(inverted_index)))
-                    candidates = backend.kgram_candidates(
+                    kgram_index = load_kgram_index(tuple(sorted(inverted_index)))
+                    candidates = kgram_candidates(
                         normalized_query,
                         kgram_index,
                         tuple(inverted_index),
                     )
-                    suggestions = backend.spelling_suggestions(
+                    suggestions = spelling_suggestions(
                         normalized_query,
                         kgram_index,
                         inverted_index,
@@ -980,9 +2358,9 @@ def main() -> None:
             "submitted_wildcard_query", ""
         )
         if submitted_wildcard_query:
-            wildcard_index = backend.load_kgram_index(tuple(sorted(inverted_index)))
+            wildcard_index = load_kgram_index(tuple(sorted(inverted_index)))
             try:
-                matched_terms = backend.wildcard_matches(
+                matched_terms = wildcard_matches(
                     submitted_wildcard_query,
                     wildcard_index,
                     tuple(sorted(inverted_index)),

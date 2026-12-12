@@ -13,14 +13,11 @@ inspect preprocessing and the inverted index, compare biword and positional
 phrase retrieval, review BST and B-tree benchmarks, and try spelling
 correction with k-grams and edit distance.
 Wildcard matches use indexed terms, so the hyphen-handling setting determines
-whether compounds such as `bald-headed` are indexed as one term. The companion
-Jupyter notebook contains both the shared search implementation and the
-comparative experiments for assignment Tasks B onward.
-
-The `streamlit-runtime` code cell in [main/IrAssignment1.ipynb](main/IrAssignment1.ipynb)
-owns document loading, preprocessing, indexing, retrieval, and experiment
-methods. [main/app.py](main/app.py) loads those methods and contains the
-Streamlit presentation and interaction code.
+whether compounds such as `bald-headed` are indexed as one term. The complete
+application implementation, including document loading, preprocessing,
+indexing, retrieval, and experiments for assignment Tasks B onward, is in
+[main/app.py](main/app.py). This keeps the submitted application in one Python
+file; the corpus and fixed evaluation data remain in supporting files.
 
 ## Assignment Report and Demo Evidence
 
@@ -73,23 +70,19 @@ python -m venv .venv
 ```
 
 Activate it with `source .venv/bin/activate` on macOS/Linux or
-`.venv\Scripts\activate` on Windows. Install the application and notebook
-dependencies, then download the NLTK data required for lemmatization:
+`.venv\Scripts\activate` on Windows. Install the application dependencies:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pip install -r requirements-dev.txt
-python -m nltk.downloader wordnet omw-1.4 averaged_perceptron_tagger_eng
 ```
 
-POS-aware WordNet lemmatization requires the WordNet corpus and NLTK's English
-perceptron tagger (`averaged_perceptron_tagger_eng`). The command also downloads
-OMW data for broader WordNet lookups. The fixed retrieval judgments and typo
-cases shared by the app and notebook are in `data/experiment_config.json`.
-The app also attempts to download missing NLTK data when lemmatization is first
-evaluated; the deployed environment needs outbound access to the NLTK data
-server. Use the downloader command above if automatic download is unavailable.
+POS-aware WordNet lemmatization uses the WordNet corpus and NLTK's English
+perceptron tagger (`averaged_perceptron_tagger_eng`), bundled under
+`data/nltk_data` so the app does not need network access to initialize them.
+If those bundled files are removed, the app can download them when
+lemmatization is first evaluated. The fixed retrieval judgments and typo cases
+used by the app are in `data/experiment_config.json`.
 
 ### Run the Application
 
@@ -142,16 +135,17 @@ By default, Streamlit serves the application at **http://localhost:8501**.
 ```text
 .
 ├── main/
-│   ├── app.py
-│   └── IrAssignment1.ipynb
+│   └── app.py
 ├── data/
 │   ├── manifest.csv
 │   ├── experiment_config.json
+│   ├── nltk_data/
+│   │   ├── LICENSES.md
+│   │   └── README.md
 │   └── collections/
 ├── report/
 │   ├── REPORT.md
 │   └── evidence/
 ├── requirements.txt
-├── requirements-dev.txt
 └── README.md
 ```

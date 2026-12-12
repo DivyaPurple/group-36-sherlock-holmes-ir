@@ -3,12 +3,11 @@
 ## Application and dataset
 
 The Streamlit app loads 55 unique Sherlock Holmes stories from the manifest and
-supports TXT, DOCX, and PDF. Its presentation and interaction code is in
-`main/app.py`; that file loads the shared document, preprocessing, indexing,
-retrieval, benchmark, and tolerant-search methods from the `streamlit-runtime`
-cell in `main/IrAssignment1.ipynb`. The notebook also records the Task B–F
-experiments. Both use the fixed queries, relevance judgments, and spelling
-cases in `data/experiment_config.json`.
+supports TXT, DOCX, and PDF. The complete Streamlit application, including
+document loading, preprocessing, indexing, retrieval, benchmarks, and
+tolerant-search methods, is in `main/app.py`. The fixed queries, relevance
+judgments, and spelling cases used by the app are in
+`data/experiment_config.json`.
 
 The corpus contains 19 TXT, 18 DOCX, and 18 PDF documents. Extraction removes
 the initial `Document ID`, `Collection`, `Source`, and separator header lines
@@ -88,7 +87,8 @@ The BST was faster in these measured runs, and the present-query lookup and
 retrieval ranges did not overlap. The result remains machine- and
 implementation-specific; it is not a general performance claim. The Streamlit
 app reruns this benchmark live, so its precise microsecond values can differ
-from the saved notebook run even though the query selection and procedure match.
+from the values in this report even though the query selection and procedure
+match.
 
 ## Phrase retrieval and tolerant-search observations
 
@@ -97,10 +97,10 @@ For the corpus-derived phrase `a scandal in`, the biword index returned
 `SH010`. The biword-only `SH033` result demonstrates that pair membership does
 not prove the whole phrase is consecutive and ordered.
 
-The notebook also demonstrates wildcard matching and Soundex. In its saved
-run, the `beck` Soundex query returned eight suggestions and included `back`,
-but also returned unrelated sound-alike terms. Phonetic similarity is therefore
-a candidate-generation aid, not a semantic relevance test.
+The app also demonstrates wildcard matching and Soundex. In a recorded run, the
+`beck` Soundex query returned eight suggestions and included `back`, but also
+returned unrelated sound-alike terms. Phonetic similarity is therefore a
+candidate-generation aid, not a semantic relevance test.
 
 ## Virtual Lab explanation and evidence
 
@@ -137,19 +137,13 @@ explicitly a three-format collection.
 
 ## Reproducibility
 
-From the repository root, install `requirements.txt` and `requirements-dev.txt`,
-then run:
+The required English WordNet and POS-tagger data are bundled in
+`data/nltk_data`, so no separate NLTK data download is needed. From the
+repository root, install `requirements.txt`, then run:
 
 ```bash
-python -m nltk.downloader wordnet omw-1.4 averaged_perceptron_tagger_eng
 streamlit run main/app.py
 ```
 
-The app also attempts to download missing NLTK data when POS-aware
-lemmatization is evaluated. This automatic setup requires outbound access to
-the NLTK data server; the command above is the manual setup option for
-restricted environments.
-
-Run `main/IrAssignment1.ipynb` from a clean kernel to regenerate the saved
-experiment outputs. Its inputs and manually assigned judgments are versioned
-in `data/experiment_config.json`.
+If the bundled files are absent, the app attempts to download WordNet and the
+English tagger when POS-aware lemmatization is evaluated.

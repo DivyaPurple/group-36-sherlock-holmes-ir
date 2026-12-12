@@ -1,0 +1,66 @@
+{
+  "evaluation_queries": [
+    {
+      "query": "running",
+      "relevant_document_ids": ["SH004", "SH006", "SH007", "SH008"]
+    },
+    {
+      "query": "children",
+      "relevant_document_ids": ["SH004", "SH006", "SH010", "SH012"]
+    },
+    {
+      "query": "better",
+      "relevant_document_ids": ["SH002", "SH004", "SH006", "SH008"]
+    },
+    {
+      "query": "bought",
+      "relevant_document_ids": ["SH001", "SH002", "SH004", "SH016"]
+    },
+    {
+      "query": "written",
+      "relevant_document_ids": ["SH003", "SH004", "SH005", "SH010"]
+    },
+    {
+      "query": "feet",
+      "relevant_document_ids": ["SH002", "SH004", "SH005", "SH008"]
+    },
+    {
+      "query": "mice",
+      "relevant_document_ids": ["SH012", "SH044"]
+    },
+    {
+      "query": "stolen",
+      "relevant_document_ids": ["SH011", "SH023", "SH032"]
+    },
+    {
+      "query": "men",
+      "relevant_document_ids": ["SH006", "SH011", "SH023"]
+    },
+    {
+      "query": "the man",
+      "relevant_document_ids": ["SH006", "SH023"]
+    },
+    {
+      "query": "his wife",
+      "relevant_document_ids": ["SH006", "SH012"]
+    },
+    {
+      "query": "to be",
+      "relevant_document_ids": ["SH003", "SH008"]
+    }
+  ],
+  "spelling_typos": [
+    {"typo": "crtainly", "correct_term": "certainly", "edit_type": "deletion"},
+    {"typo": "sherolck", "correct_term": "sherlock", "edit_type": "transposition"},
+    {"typo": "sherloc", "correct_term": "sherlock", "edit_type": "deletion"},
+    {"typo": "speckeld", "correct_term": "speckled", "edit_type": "transposition"},
+    {"typo": "adventur", "correct_term": "adventure", "edit_type": "deletion"},
+    {"typo": "recieve", "correct_term": "receive", "edit_type": "transposition"},
+    {"typo": "conection", "correct_term": "connection", "edit_type": "deletion"},
+    {"typo": "writen", "correct_term": "written", "edit_type": "deletion"},
+    {"typo": "marriag", "correct_term": "marriage", "edit_type": "deletion"},
+    {"typo": "detecive", "correct_term": "detective", "edit_type": "deletion"},
+    {"typo": "boscombee", "correct_term": "boscombe", "edit_type": "insertion"},
+    {"typo": "holnes", "correct_term": "holmes", "edit_type": "substitution"}
+  ]
+}

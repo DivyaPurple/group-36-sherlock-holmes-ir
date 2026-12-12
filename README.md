@@ -13,12 +13,22 @@ inspect preprocessing and the inverted index, compare biword and positional
 phrase retrieval, review BST and B-tree benchmarks, and try spelling
 correction with k-grams and edit distance.
 Wildcard matches use indexed terms, so the hyphen-handling setting determines
-whether compounds such as `bald-headed` are indexed as one term.
-A companion Jupyter notebook documents comparative experiments for assignment
-Tasks B onward.
+whether compounds such as `bald-headed` are indexed as one term. The companion
+Jupyter notebook contains both the shared search implementation and the
+comparative experiments for assignment Tasks B onward.
 
-The notebook complements the interactive app; it does not replace the required
-Streamlit workflow or any virtual-lab screenshots and demo evidence.
+The `streamlit-runtime` code cell in [main/IrAssignment1.ipynb](main/IrAssignment1.ipynb)
+owns document loading, preprocessing, indexing, retrieval, and experiment
+methods. [main/app.py](main/app.py) loads those methods and contains the
+Streamlit presentation and interaction code.
+
+## Assignment Report and Demo Evidence
+
+See [`report/REPORT.md`](report/REPORT.md) for the implementation summary,
+experimental results, inferences, and limitations. The screenshots in
+[`report/evidence/`](report/evidence/) show the app running locally; they are
+not BITS Virtual Lab captures. Capture portal screenshots or a short recording
+in the Virtual Lab if the instructor requires them.
 
 ---
 
@@ -70,8 +80,13 @@ dependencies, then download the NLTK data required for lemmatization:
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pip install -r requirements-dev.txt
-python -m nltk.downloader wordnet omw-1.4
+python -m nltk.downloader wordnet omw-1.4 averaged_perceptron_tagger_eng
 ```
+
+POS-aware WordNet lemmatization requires the WordNet corpus and NLTK's English
+perceptron tagger (`averaged_perceptron_tagger_eng`). The command also downloads
+OMW data for broader WordNet lookups. The fixed retrieval judgments and typo
+cases shared by the app and notebook are in `data/experiment_config.json`.
 
 ### Run the Application
 
@@ -94,7 +109,7 @@ streamlit run main/app.py
 | ✔ | Method |
 |:--:|:-------|
 | ✅ | Tokenization, lowercasing, stop-word removal, and hyphen handling |
-| ✅ | Porter stemming and WordNet lemmatization |
+| ✅ | Porter stemming and POS-aware WordNet lemmatization |
 | ✅ | Inverted index with OR/AND retrieval |
 | ✅ | Biword and positional phrase indexes |
 | ✅ | Binary Search Tree and B-tree term dictionaries |
@@ -128,7 +143,11 @@ By default, Streamlit serves the application at **http://localhost:8501**.
 │   └── IrAssignment1.ipynb
 ├── data/
 │   ├── manifest.csv
+│   ├── experiment_config.json
 │   └── collections/
+├── report/
+│   ├── REPORT.md
+│   └── evidence/
 ├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
